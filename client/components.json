@@ -1,0 +1,3 @@
+{ "$schema": "https://ui.shadcn.com/schema.json", "style": "default", "rsc": false, "tsx": true,
+  "tailwind": { "config": "", "css": "src/index.css", "baseColor": "neutral", "cssVariables": false },
+  "aliases": { "components": "@/shared/ui", "utils": "@/shared/utils", "ui": "@/shared/ui" } }

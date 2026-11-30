@@ -1,0 +1,29 @@
+# Render Blueprint: one free web service built from the Dockerfile.
+# Values marked "sync: false" are typed into Render's dashboard and never stored here.
+services:
+  - type: web
+    name: discord-manager
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # keeps Node inside the free instance's 512 MB
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320
+      - key: TRUST_PROXY
+        value: "1"
+      # the service's own public address, such as https://discord-manager.onrender.com
+      - key: CORS_ORIGIN
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        sync: false
+      - key: REFRESH_TOKEN_SECRET
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: OWNER_EMAILS
+        sync: false
