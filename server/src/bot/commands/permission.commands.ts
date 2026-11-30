@@ -1,5 +1,6 @@
 // Importing modules
 import BotError from "../core/errors.js";
+import { applyMemberAccess } from "../features/member.access.js";
 import { EVERYDAY_PERMISSIONS } from "../../shared/constants/permissions.constants.js";
 import { Command, CommandContext, Subcommand, options } from "./command.js";
 
@@ -44,6 +45,21 @@ const permissionCommands: Command[] = [
                 options: [which, options.toggle("allowed", "May everyone use it?")],
                 run: ({ interaction, services }) => services.permissions.setEveryone(interaction.member, interaction.options.getString("permission", true), interaction.options.getBoolean("allowed", true)),
                 autocomplete: suggest(true),
+            },
+            {
+                name: "channels",
+                description: "Shut newcomers out of every channel and let members in, copying one channel",
+                permission: "permissions.manage",
+                options: [options.channel("template", "A channel the member role is already set up on, such as general")],
+                run: async ({ interaction, config }) => {
+                    // this rewrites who sees what everywhere, so it is the owner's to run
+                    if (interaction.user.id !== interaction.guild.ownerId) throw new BotError("Only the server owner can do this.");
+                    const { done, failed } = await applyMemberAccess(
+                        interaction.guild, config.community.verifyRoleId, interaction.options.getChannel("template", true).id, config.tickets.channelId,
+                    );
+                    return `Set up ${done} channels. Newcomers can only see the verify channel; staff channels were left alone.${failed.length ? `
+I could not change: ${failed.join(", ")}.` : ""}`;
+                },
             },
             {
                 name: "list",

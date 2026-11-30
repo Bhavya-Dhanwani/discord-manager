@@ -10,6 +10,7 @@ import SlidingWindow from "./core/window.js";
 import { commandDefinitions, findHandler, gateOf, helpSource } from "./commands/index.js";
 import { helpCard } from "./commands/help.js";
 import type { GuildMember } from "discord.js";
+import { planFor } from "./features/member.access.js";
 
 const member = (over: Partial<AccessMember> = {}): AccessMember =>
     ({ id: "100000000000000001", isOwner: false, isAdmin: false, roleIds: [], topRolePosition: 1, ...over });
@@ -158,3 +159,29 @@ test("everyday permissions are open until switched off", () => {
     assert.ok(!hasPermission(member, guildConfigSchema.parse({ everyone: [] }), "tickets.open"));
     assert.throws(() => guildConfigSchema.parse({ everyone: ["mod.ban"] }));
 });
+
+test("channel access: newcomers only verify, members follow the pattern, staff rooms stay private", () => {
+    const template = { ViewChannel: true, SendMessages: true, AttachFiles: false, UseApplicationCommands: false, CreatePolls: null } as never;
+    const room = (name: string, kind: "text" | "voice" = "text", denies: string[] = [], allows: string[] = [], tickets = false) =>
+        planFor({ name, kind, tickets, everyoneDenies: (item) => denies.includes(item), memberAllows: (item) => allows.includes(item) }, template);
+
+    const verify = room("verify", "text", ["SendMessages"])!;
+    assert.ok(verify.everyone.ViewChannel && verify.everyone.SendMessages === false && !verify.member);
+    assert.equal(room("staff-lounge", "text", ["ViewChannel"]), null);
+    assert.ok(room("general", "text", ["ViewChannel"], ["ViewChannel"]), "a members' room that already refuses everyone is still handled");
+
+    const media = room("media")!;
+    assert.ok(media.member!.AttachFiles && media.member!.SendMessages);
+    assert.ok(Object.values(media.everyone).every((value) => value === false));
+    assert.equal(room("chat")!.member!.AttachFiles, false);
+    assert.ok(room("bot-commands")!.member!.UseApplicationCommands);
+
+    for (const quiet of [room("rules"), room("news", "text", ["SendMessages"])]) assert.equal(quiet!.member!.SendMessages, false);
+    const support = room("get-support", "text", [], [], true)!.member!;
+    assert.ok(support.SendMessages === false && support.SendMessagesInThreads === true);
+
+    assert.ok(room("Lounge", "voice")!.member!.Connect);
+    const counter = room("Members: 3", "voice", ["Connect"])!.member!;
+    assert.ok(counter.ViewChannel && counter.Connect === false);
+});
+
