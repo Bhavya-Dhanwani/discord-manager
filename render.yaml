@@ -14,9 +14,6 @@ services:
         value: --max-old-space-size=320
       - key: TRUST_PROXY
         value: "1"
-      # the service's own public address, such as https://discord-manager.onrender.com
-      - key: CORS_ORIGIN
-        sync: false
       - key: MONGO_URI
         sync: false
       - key: ACCESS_TOKEN_SECRET

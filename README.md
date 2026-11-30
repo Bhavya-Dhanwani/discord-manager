@@ -35,9 +35,10 @@ cd server; npm install; npm run setup; cd ..; docker compose up -d --build
 
 1. Make a free MongoDB Atlas cluster and, under **Network Access**, allow Render to connect.
 2. In Render choose **New > Blueprint** and pick this repository. `render.yaml` sets up the service.
-3. Type the values Render asks for: `MONGO_URI` (Atlas), `CORS_ORIGIN` (the service's own
-   `https://...onrender.com` address), `OWNER_EMAILS`, and the three secrets. To keep the data you
+3. Type the values Render asks for: `MONGO_URI` (Atlas), `OWNER_EMAILS`, and the three secrets. To keep the data you
    already have, reuse the secrets from `server/.env`; otherwise make new ones with `npm run setup`.
+Or sign in with `render login` and run `deploy-render.ps1`, which does steps 2 and 3 for you.
+
 4. The free plan sleeps after 15 minutes without visits. Have a pinger such as UptimeRobot open the
    service's address every 10 minutes.
 5. Stop every other copy of the app that uses the same bot.

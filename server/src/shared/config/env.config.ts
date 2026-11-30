@@ -11,7 +11,8 @@ const envSchema = z.object({
     PORT: z.coerce.number().default(envConstants.PORT),
     NODE_ENV: z.enum(["development", "production", "test"]).default(envConstants.NODE_ENV),
     MONGO_URI: z.string().default(envConstants.MONGO_URI),
-    CORS_ORIGIN: z.string().default(envConstants.CORS_ORIGIN),
+    // Render says what the public address is, so it need not be typed there
+    CORS_ORIGIN: z.string().default(process.env.RENDER_EXTERNAL_URL ?? envConstants.CORS_ORIGIN),
     ACCESS_TOKEN_SECRET: z.string().min(32),
     REFRESH_TOKEN_SECRET: z.string().min(32),
     ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/, "must be 64 hex characters"),
