@@ -183,5 +183,10 @@ test("channel access: newcomers only verify, members follow the pattern, staff r
     assert.ok(room("Lounge", "voice")!.member!.Connect);
     const counter = room("Members: 3", "voice", ["Connect"])!.member!;
     assert.ok(counter.ViewChannel && counter.Connect === false);
+
+    // what a newcomer may look at, and nothing more
+    const open = [room("welcome"), room("rules"), room("Members: 3", "voice", ["Connect"])];
+    for (const plan of open) assert.ok(plan!.everyone.ViewChannel && plan!.everyone.SendMessages === false && plan!.everyone.Connect === false);
+    assert.ok(open[0]!.everyone.ReadMessageHistory && !room("announcements")!.everyone.ViewChannel && !room("Lounge", "voice")!.everyone.ViewChannel);
 });
 

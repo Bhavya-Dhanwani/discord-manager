@@ -30,16 +30,16 @@ const set = (list: PermissionsString[], value: boolean) => Object.fromEntries(li
  */
 function planFor(channel: Shape, template: Answers): { everyone: Answers; member?: Answers } | null {
     const nothing = set([...TEXT, ...VOICE], false);
-    // the one room a newcomer may see, to read how to verify
+    // where a newcomer reads how to verify
     if (channel.kind !== "category" && /verif/i.test(channel.name)) {
         return { everyone: { ...nothing, ViewChannel: true, ReadMessageHistory: true } };
     }
     if (channel.everyoneDenies("ViewChannel") && !channel.memberAllows("ViewChannel")) return null;
 
+    // a counter that nobody may join stays that way
+    const locked = channel.kind === "voice" && channel.everyoneDenies("Connect") && !channel.memberAllows("Connect");
     const member: Answers = { ...template };
     if (channel.kind !== "text") {
-        // a counter that nobody may join stays that way
-        const locked = channel.kind === "voice" && channel.everyoneDenies("Connect") && !channel.memberAllows("Connect");
         Object.assign(member, set(VOICE, !locked), { ViewChannel: true });
     }
     if (/media/i.test(channel.name)) member.AttachFiles = true;
@@ -53,7 +53,10 @@ function planFor(channel: Shape, template: Answers): { everyone: Answers; member
             SendMessagesInThreads: Boolean(channel.tickets),
         });
     }
-    return { everyone: nothing, member };
+    // newcomers also see the greeting, the rules and the server's counters, without taking part
+    const welcoming = channel.kind === "text" && /welcome|rules/i.test(channel.name);
+    const everyone = welcoming || locked ? { ...nothing, ViewChannel: true, ...(welcoming && { ReadMessageHistory: true }) } : nothing;
+    return { everyone, member };
 }
 
 // applies the plan to every channel, using one channel's settings for the member role as the pattern

@@ -48,7 +48,7 @@ const permissionCommands: Command[] = [
             },
             {
                 name: "channels",
-                description: "Shut newcomers out of every channel and let members in, copying one channel",
+                description: "Let newcomers only read and verify, and members take part, copying one channel",
                 permission: "permissions.manage",
                 options: [options.channel("template", "A channel the member role is already set up on, such as general")],
                 run: async ({ interaction, config }) => {
@@ -57,7 +57,7 @@ const permissionCommands: Command[] = [
                     const { done, failed } = await applyMemberAccess(
                         interaction.guild, config.community.verifyRoleId, interaction.options.getChannel("template", true).id, config.tickets.channelId,
                     );
-                    return `Set up ${done} channels. Newcomers can only see the verify channel; staff channels were left alone.${failed.length ? `
+                    return `Set up ${done} channels. Newcomers see only welcome, rules, verify and the counters; staff channels were left alone.${failed.length ? `
 I could not change: ${failed.join(", ")}.` : ""}`;
                 },
             },
