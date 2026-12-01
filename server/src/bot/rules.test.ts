@@ -11,6 +11,7 @@ import { commandDefinitions, findHandler, gateOf, helpSource } from "./commands/
 import { helpCard } from "./commands/help.js";
 import type { GuildMember } from "discord.js";
 import { planFor } from "./features/member.access.js";
+import welcomeGuide from "./features/welcome.guide.js";
 
 const member = (over: Partial<AccessMember> = {}): AccessMember =>
     ({ id: "100000000000000001", isOwner: false, isAdmin: false, roleIds: [], topRolePosition: 1, ...over });
@@ -190,3 +191,19 @@ test("channel access: newcomers only verify, members follow the pattern, staff r
     assert.ok(open[0]!.everyone.ReadMessageHistory && !room("announcements")!.everyone.ViewChannel && !room("Lounge", "voice")!.everyone.ViewChannel);
 });
 
+
+test("welcome guide: tells a newcomer to verify, with buttons only for rooms they can open", () => {
+    const room = (id: string, name: string, open: boolean) => [id, { id, name, isTextBased: () => true, isThread: () => false, permissionsFor: () => ({ has: () => open }) }] as const;
+    const channels = new Map([room("1", "staff-announcement", false), room("2", "verify", true), room("3", "rules", true), room("4", "announcements", false), room("5", "get-support", false)]);
+    const newcomer = {
+        id: "99", displayName: "As`ha", joinedTimestamp: 1_700_000_000_000, displayAvatarURL: () => "https://cdn.discordapp.com/a.png",
+        user: { username: "asha" }, guild: { id: "7", name: "Adda", memberCount: 12, channels: { cache: channels } },
+    } as unknown as GuildMember;
+    const config = guildConfigSchema.parse({ tickets: { channelId: "100000000000000005" } });
+    config.tickets.channelId = "5";
+    const message = welcomeGuide(newcomer, config, "", { url: "attachment://welcome.png", files: [] });
+    const shown = JSON.stringify(message.components.map((item) => item.toJSON()));
+    for (const part of ["Glad to have you here, As'ha!", "#12", "Open <#2> and press", "<#3>", "<#4>", "<#99>".replace("<#", "<@"), "channels/7/2", "channels/7/3", "attachment://welcome.png"]) assert.ok(shown.includes(part), part);
+    assert.ok(!shown.includes("channels/7/5") && !shown.includes("<#1>"));
+    assert.deepEqual(message.allowedMentions, { users: ["99"] });
+});

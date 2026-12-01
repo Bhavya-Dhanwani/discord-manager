@@ -188,6 +188,7 @@ export const SECTIONS: Record<SectionName, SectionSpec> = {
       { key: "title", kind: "optionalText", label: "Title", max: 200 },
       { key: "message", kind: "textarea", label: "Message", max: 2000 },
       { key: "color", kind: "color", label: "Colour" },
+      { key: "layout", kind: "select", label: "Layout", hint: "The guide walks newcomers through verifying, with buttons. A workspace design replaces either.", choices: [["guide", "Step by step guide"], ["simple", "One simple card"]] },
       { key: "image", kind: "select", label: "Picture", choices: [["card", "Welcome card"], ["link", "My own image"], ["none", "No picture"]] },
       { key: "imageUrl", kind: "image", label: "My own picture", hint: "Used when Picture is set to My own image." },
       { key: "showAvatar", kind: "toggle", label: "Show their avatar in the corner" },

@@ -170,6 +170,8 @@ const guildConfigSchema = z.object({
         title: z.string().trim().max(200).default("Welcome to {server}!"),
         message: z.string().trim().max(2000).default("Glad to have you, {name}. You are member #{count}."),
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default("#5b66f4"),
+        // "guide" walks a newcomer through verifying; "simple" is one card with the words below
+        layout: z.enum(["guide", "simple"]).default("guide"),
         image: z.enum(["card", "link", "none"]).default("card"),
         imageUrl: imageRef,
         // a message saved in the workspace to use instead of the fields above

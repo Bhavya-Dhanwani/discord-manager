@@ -4,6 +4,7 @@ import configStore from "../core/config.store.js";
 import logger from "../../shared/config/logger.config.js";
 import BotError from "../core/errors.js";
 import welcomeImage from "./welcome.card.js";
+import welcomeGuide, { GuidePicture } from "./welcome.guide.js";
 import { startButton } from "./onboarding.service.js";
 import Template from "../../shared/models/template.model.js";
 import type StudioService from "./studio.service.js";
@@ -11,6 +12,8 @@ import type { Design } from "./studio.service.js";
 import picture from "../../shared/utils/picture.util.js";
 
 type Person = GuildMember | PartialGuildMember;
+
+const STOCK_MESSAGE = "Glad to have you, {name}. You are member #{count}.";
 
 // the words people can put in their messages
 const fill = (template: string, member: Person) => template
@@ -44,7 +47,8 @@ class WelcomeService {
     }
 
     private async build(member: GuildMember) {
-        const { welcome, onboarding } = await this.settings(member.guild.id);
+        const config = await this.settings(member.guild.id);
+        const { welcome, onboarding } = config;
         const saved = welcome.templateId
             ? await Template.findOne({ _id: welcome.templateId, botId: this.botId, guildId: member.guild.id }).lean()
             : null;
@@ -63,6 +67,21 @@ class WelcomeService {
             if (welcome.showCount) message.embeds.at(-1)?.addFields(this.countField(member));
             return { ...message, content: message.content || undefined, files, allowedMentions: { users: [member.id] } };
         }
+        if (welcome.layout === "guide") {
+            let image: GuidePicture | null = null;
+            if (welcome.image === "card") {
+                // a drawing problem must not cost the member their greeting
+                const drawn = await welcomeImage(member, welcome.color).catch((error) => {
+                    logger.warn({ err: error }, "Could not draw a welcome card");
+                    return null;
+                });
+                if (drawn) image = { url: "attachment://welcome.png", files: [drawn] };
+            } else if (welcome.image === "link") image = await picture(this.botId, member.guild.id, welcome.imageUrl, "welcome-picture") ?? null;
+            // the stock sentence repeats what the guide already says, so only the owner's own words are added
+            const own = welcome.message === STOCK_MESSAGE ? "" : fill(welcome.message, member);
+            return welcomeGuide(member, config, own, image, onboarding.enabled ? [startButton()] : []);
+        }
+
         const embed = new EmbedBuilder().setColor(Number.parseInt(welcome.color.slice(1), 16));
         if (welcome.title) embed.setTitle(fill(welcome.title, member).slice(0, 256));
         if (welcome.message) embed.setDescription(fill(welcome.message, member).slice(0, 4096));
