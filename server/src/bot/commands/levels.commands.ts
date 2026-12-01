@@ -101,6 +101,12 @@ const levelCommands: Command[] = [
         subcommands: [
             { name: "view", description: "See a profile", isPublic: true, options: optionalUser, run: card },
             {
+                name: "makeall",
+                description: "Post profiles for members who verified before profiles were on",
+                permission: "permissions.manage",
+                run: ({ interaction, services }) => services.intros.makeAll(interaction.guild),
+            },
+            {
                 name: "color",
                 description: "Change your card colour",
                 options: [options.text("color", "Such as #3fb67a", true, { max_length: 7 })],

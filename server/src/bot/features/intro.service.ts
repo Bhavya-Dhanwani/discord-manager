@@ -55,6 +55,29 @@ class IntroService {
         if (fresh.modifiedCount) await this.publish(member);
     }
 
+    // posts a card for everyone already verified who has none, such as from before profiles were on
+    async makeAll(guild: Guild) {
+        const { profiles, community } = await configStore.get(this.botId, guild.id);
+        if (!profiles.enabled || !guild.channels.cache.has(profiles.channelId)) throw new BotError("Turn profiles on and choose where cards are posted first.");
+        if (!community.verifyRoleId) throw new BotError("Choose the verification role in the dashboard first.");
+
+        let made = 0;
+        let failed = 0;
+        // one at a time, since Discord limits how fast posts can be made
+        for (const member of (await guild.members.fetch()).values()) {
+            if (member.user.bot || !member.roles.cache.has(community.verifyRoleId)) continue;
+            const where = this.where(guild.id, member.id);
+            if (await Member.exists({ ...where, $or: [{ hideProfile: true }, { profileMessageId: { $nin: [null, ""] } }] })) continue;
+            await Member.updateOne(where, { $setOnInsert: { name: member.displayName } }, { upsert: true });
+            await Member.updateOne({ ...where, profileAt: null }, { profileAt: new Date() });
+            await this.publish(member).then(() => made++, (error) => {
+                failed++;
+                logger.warn({ err: error }, "Could not post a profile card");
+            });
+        }
+        return `Made ${made} profile${made === 1 ? "" : "s"}.${failed ? ` ${failed} could not be posted; run this again.` : ""}`;
+    }
+
     // where this member's card was posted, and the message itself
     private async posted(guild: Guild, doc: { profileChannelId: string; profileMessageId: string }) {
         if (!doc.profileMessageId) return null;
